@@ -146,4 +146,182 @@
         }
 
         .btn-restart:hover {
-            background-color: #e170
+            background-color: #e17055;
+        }
+
+        @media (max-width: 600px) {
+            .match-area {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="game-container">
+        <h1>🎒 連連看：量詞大挑戰 🎒</h1>
+        <p>點擊左邊的「名詞」，再點擊右邊適合的「量詞」來連線吧！</p>
+        <div class="score-board">目前得分：<span id="score">0</span> / 10</div>
+
+        <div class="match-area">
+            <div class="column" id="noun-column">
+                <div class="column-title">物品與動物</div>
+                </div>
+
+            <div class="column" id="measure-column">
+                <div class="column-title">合適的量詞</div>
+                </div>
+        </div>
+
+        <button class="btn-restart" id="restart-btn" onclick="initGame()">再玩一次 🔄</button>
+    </div>
+
+    <script>
+        // 10組量詞資料 (id 用來做配對驗證)
+        const gameData = [
+            { id: 1, noun: "狗", icon: "🐶", measure: "隻" },
+            { id: 2, noun: "花", icon: "🌸", measure: "朵" },
+            { id: 3, noun: "書", icon: "📚", measure: "本" },
+            { id: 4, noun: "車", icon: "🚗", measure: "輛" },
+            { id: 5, noun: "魚", icon: "🐟", measure: "條" },
+            { id: 6, noun: "樹", icon: "🌳", measure: "棵" },
+            { id: 7, noun: "筆", icon: "✏️", measure: "支" },
+            { id: 8, noun: "帽子", icon: "🎩", measure: "頂" },
+            { id: 9, noun: "鞋子", icon: "👟", measure: "雙" },
+            { id: 10, noun: "飛機", icon: "✈️", measure: "架" }
+        ];
+
+        let selectedNoun = null;
+        let selectedMeasure = null;
+        let score = 0;
+
+        // 洗牌函數（把陣列隨機打亂）
+        function shuffle(array) {
+            return array.sort(() => Math.random() - 0.5);
+        }
+
+        // 初始化/開始遊戲
+        function initGame() {
+            score = 0;
+            selectedNoun = null;
+            selectedMeasure = null;
+            document.getElementById('score').innerText = score;
+            document.getElementById('restart-btn').style.display = 'none';
+
+            const nounColumn = document.getElementById('noun-column');
+            const measureColumn = document.getElementById('measure-column');
+
+            // 清空舊資料（保留標題）
+            nounColumn.innerHTML = '<div class="column-title">物品與動物</div>';
+            measureColumn.innerHTML = '<div class="column-title">合適的量詞</div>';
+
+            // 分別打亂名詞和量詞的順序
+            const shuffledNouns = shuffle([...gameData]);
+            const shuffledMeasures = shuffle([...gameData]);
+
+            // 渲染左側名詞卡片
+            shuffledNouns.forEach(item => {
+                const card = document.createElement('div');
+                card.className = 'card';
+                card.dataset.id = item.id;
+                card.innerHTML = `<span class="icon">${item.icon}</span> ${item.noun}`;
+                card.onclick = () => selectNoun(card);
+                nounColumn.appendChild(card);
+            });
+
+            // 渲染右側量詞卡片
+            shuffledMeasures.forEach(item => {
+                const card = document.createElement('div');
+                card.className = 'card';
+                card.dataset.id = item.id;
+                card.innerText = item.measure;
+                card.onclick = () => selectMeasure(card);
+                measureColumn.appendChild(card);
+            });
+        }
+
+        // 選擇左側名詞
+        function selectNoun(card) {
+            if (card.classList.contains('matched')) return;
+
+            // 取消之前選的名詞高亮
+            const prevSelected = document.querySelector('.selected-noun');
+            if (prevSelected) prevSelected.classList.remove('selected-noun');
+
+            selectedNoun = card;
+            card.classList.add('selected-noun');
+
+            checkMatch();
+        }
+
+        // 選擇右側量詞
+        function selectMeasure(card) {
+            if (card.classList.contains('matched')) return;
+
+            // 取消之前選的量詞高亮
+            const prevSelected = document.querySelector('.selected-measure');
+            if (prevSelected) prevSelected.classList.remove('selected-measure');
+
+            selectedMeasure = card;
+            card.classList.add('selected-measure');
+
+            checkMatch();
+        }
+
+        // 檢查是否配對成功
+        function checkMatch() {
+            if (selectedNoun && selectedMeasure) {
+                const nounId = selectedNoun.dataset.id;
+                const measureId = selectedMeasure.dataset.id;
+
+                if (nounId === measureId) {
+                    // 配對成功
+                    selectedNoun.classList.remove('selected-noun');
+                    selectedMeasure.classList.remove('selected-measure');
+                    
+                    selectedNoun.classList.add('matched');
+                    selectedMeasure.classList.add('matched');
+
+                    score++;
+                    document.getElementById('score').innerText = score;
+
+                    // 清空當前選取
+                    selectedNoun = null;
+                    selectedMeasure = null;
+
+                    // 檢查是否全部通關
+                    if (score === gameData.length) {
+                        setTimeout(() => {
+                            alert('🎉 太棒了！你完成了所有的量詞配對！');
+                            document.getElementById('restart-btn').style.display = 'inline-block';
+                        }, 500);
+                    }
+                } else {
+                    // 配對失敗，觸發紅色閃爍效果
+                    const nCard = selectedNoun;
+                    const mCard = selectedMeasure;
+
+                    nCard.classList.add('error-shake');
+                    mCard.classList.add('error-shake');
+
+                    // 移除高亮
+                    nCard.classList.remove('selected-noun');
+                    mCard.classList.remove('selected-measure');
+                    
+                    selectedNoun = null;
+                    selectedMeasure = null;
+
+                    // 0.4秒後移除錯誤動畫，讓玩家重新選擇
+                    setTimeout(() => {
+                        nCard.classList.remove('error-shake');
+                        mCard.classList.remove('error-shake');
+                    }, 400);
+                }
+            }
+        }
+
+        // 網頁載入完成後自動初始化遊戲
+        window.onload = initGame;
+    </script>
+</body>
+</html>
